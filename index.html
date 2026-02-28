@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>World News Search</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #1e1e1e;
+      color: #e0e0e0;
+      min-height: 100vh;
+    }
+
+    /* ── Header ── */
+    header {
+      padding: 2.5rem 1rem 2rem;
+      text-align: center;
+    }
+    header h1 { font-size: 2rem; font-weight: 700; letter-spacing: -0.5px; color: #fff; }
+    header h1 span { color: #4f9cf9; }
+    header p { margin-top: 0.4rem; color: #888; font-size: 0.95rem; }
+
+    /* ── Search bar ── */
+    #search-form {
+      display: flex;
+      gap: 0.5rem;
+      max-width: 680px;
+      margin: 0 auto 1.25rem;
+      padding: 0 1rem;
+    }
+    #search-input {
+      flex: 1;
+      padding: 0.75rem 1.25rem;
+      border: 1.5px solid #3a3a3a;
+      border-radius: 2rem;
+      background: #2a2a2a;
+      color: #e0e0e0;
+      font-size: 1rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    #search-input::placeholder { color: #666; }
+    #search-input:focus { border-color: #4f9cf9; }
+    #search-btn {
+      padding: 0.75rem 1.6rem;
+      background: #4f9cf9;
+      color: #fff;
+      border: none;
+      border-radius: 2rem;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+      white-space: nowrap;
+    }
+    #search-btn:hover { background: #3a87e8; }
+    #search-btn:active { transform: scale(0.97); }
+
+    /* ── Category pills ── */
+    #category-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.5rem;
+      max-width: 680px;
+      margin: 0 auto 1rem;
+      padding: 0 1rem;
+    }
+    .cat-pill {
+      padding: 0.35rem 1rem;
+      border-radius: 2rem;
+      border: 1.5px solid #3a3a3a;
+      background: transparent;
+      color: #aaa;
+      font-size: 0.85rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .cat-pill:hover { border-color: #4f9cf9; color: #4f9cf9; }
+    .cat-pill.active { background: #4f9cf9; border-color: #4f9cf9; color: #fff; font-weight: 600; }
+
+    /* ── Sources section ── */
+    #sources-section {
+      max-width: 860px;
+      margin: 0 auto 1.5rem;
+      padding: 0 1rem;
+    }
+    #sources-toggle {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      margin: 0 auto;
+      background: transparent;
+      border: 1.5px solid #3a3a3a;
+      color: #aaa;
+      font-size: 0.88rem;
+      font-weight: 500;
+      padding: 0.4rem 1rem;
+      border-radius: 2rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    #sources-toggle:hover { border-color: #4f9cf9; color: #4f9cf9; }
+    #sources-toggle.open { border-color: #4f9cf9; color: #4f9cf9; }
+    #sources-toggle .arrow { transition: transform 0.2s; display: inline-block; }
+    #sources-toggle.open .arrow { transform: rotate(180deg); }
+
+    #sources-panel {
+      margin-top: 0.85rem;
+      background: #242424;
+      border: 1px solid #333;
+      border-radius: 12px;
+      padding: 1rem 1.1rem 1.2rem;
+    }
+    #sources-panel[hidden] { display: none; }
+
+    .sources-controls {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.9rem;
+    }
+    .sources-controls label { font-size: 0.85rem; color: #888; white-space: nowrap; }
+    #country-select {
+      padding: 0.4rem 0.85rem;
+      border-radius: 8px;
+      border: 1.5px solid #3a3a3a;
+      background: #2a2a2a;
+      color: #e0e0e0;
+      font-size: 0.88rem;
+      outline: none;
+      cursor: pointer;
+      transition: border-color 0.15s;
+    }
+    #country-select:focus { border-color: #4f9cf9; }
+
+    #clear-sources-btn {
+      margin-left: auto;
+      padding: 0.35rem 0.9rem;
+      border-radius: 2rem;
+      border: 1.5px solid #3a3a3a;
+      background: transparent;
+      color: #888;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    #clear-sources-btn:hover { border-color: #f96b6b; color: #f96b6b; }
+
+    #sources-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      max-height: 200px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    #sources-list::-webkit-scrollbar { width: 5px; }
+    #sources-list::-webkit-scrollbar-track { background: transparent; }
+    #sources-list::-webkit-scrollbar-thumb { background: #444; border-radius: 3px; }
+
+    .source-chip {
+      padding: 0.3rem 0.8rem;
+      border-radius: 2rem;
+      border: 1.5px solid #3a3a3a;
+      background: transparent;
+      color: #bbb;
+      font-size: 0.78rem;
+      cursor: pointer;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+    .source-chip:hover { border-color: #4f9cf9; color: #4f9cf9; }
+    .source-chip.selected { background: #1a3a5c; border-color: #4f9cf9; color: #4f9cf9; font-weight: 600; }
+
+    #sources-loading { font-size: 0.85rem; color: #666; }
+
+    /* ── Active filter summary ── */
+    #filter-summary {
+      text-align: center;
+      font-size: 0.82rem;
+      color: #666;
+      margin-bottom: 0.5rem;
+      min-height: 1.2em;
+    }
+
+    /* ── Status / feedback ── */
+    #status { text-align: center; padding: 1rem; font-size: 0.95rem; }
+    .spinner {
+      display: inline-block;
+      width: 1.4rem; height: 1.4rem;
+      border: 3px solid #3a3a3a;
+      border-top-color: #4f9cf9;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      vertical-align: middle;
+      margin-right: 0.5rem;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .error-msg { color: #f96b6b; }
+    .info-msg  { color: #888; }
+
+    /* ── Results grid ── */
+    #results {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.25rem;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 1rem 3rem;
+    }
+    @media (max-width: 900px) { #results { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 560px) { #results { grid-template-columns: 1fr; } }
+
+    /* ── Card ── */
+    .card {
+      background: #2a2a2a;
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.18s, box-shadow 0.18s;
+    }
+    .card:hover { transform: translateY(-4px); box-shadow: 0 8px 28px rgba(0,0,0,0.45); }
+    .card-img { width: 100%; height: 180px; object-fit: cover; background: #333; display: block; }
+    .card-img-placeholder {
+      width: 100%; height: 180px; background: #333;
+      display: flex; align-items: center; justify-content: center;
+      color: #555; font-size: 2.5rem;
+    }
+    .card-body { padding: 1rem 1.1rem 1.2rem; display: flex; flex-direction: column; gap: 0.55rem; flex: 1; }
+    .card-meta { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+    .source-badge {
+      background: #3a3a3a; color: #4f9cf9;
+      font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
+      padding: 0.2rem 0.55rem; border-radius: 4px;
+      white-space: nowrap; max-width: 160px; overflow: hidden; text-overflow: ellipsis;
+    }
+    .pub-date { color: #777; font-size: 0.78rem; margin-left: auto; white-space: nowrap; }
+    .card-title a {
+      color: #e8e8e8; text-decoration: none; font-size: 0.97rem; font-weight: 600; line-height: 1.4;
+      display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .card-title a:hover { color: #4f9cf9; }
+    .card-desc {
+      color: #999; font-size: 0.85rem; line-height: 1.5;
+      display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; flex: 1;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>World <span>News</span> Search</h1>
+  <p>Search global headlines powered by NewsAPI</p>
+</header>
+
+<form id="search-form" role="search">
+  <input id="search-input" type="search" placeholder="Search topics, events, people…" autocomplete="off" aria-label="Search news" />
+  <button id="search-btn" type="submit">Search</button>
+</form>
+
+<!-- Category pills -->
+<div id="category-bar">
+  <button class="cat-pill active" data-cat="">All</button>
+  <button class="cat-pill" data-cat="business">Business</button>
+  <button class="cat-pill" data-cat="entertainment">Entertainment</button>
+  <button class="cat-pill" data-cat="general">General</button>
+  <button class="cat-pill" data-cat="health">Health</button>
+  <button class="cat-pill" data-cat="science">Science</button>
+  <button class="cat-pill" data-cat="sports">Sports</button>
+  <button class="cat-pill" data-cat="technology">Technology</button>
+</div>
+
+<!-- Sources filter -->
+<div id="sources-section">
+  <div style="text-align:center">
+    <button id="sources-toggle">
+      Filter by Source <span class="arrow">▾</span>
+    </button>
+  </div>
+  <div id="sources-panel" hidden>
+    <div class="sources-controls">
+      <label for="country-select">Country:</label>
+      <select id="country-select">
+        <option value="">All Countries</option>
+      </select>
+      <button id="clear-sources-btn">Clear selection</button>
+    </div>
+    <div id="sources-list"><span id="sources-loading">Loading sources…</span></div>
+  </div>
+</div>
+
+<div id="filter-summary"></div>
+<div id="status"></div>
+<div id="results" role="list" aria-live="polite"></div>
+
+<script>
+  // ─── Replace with your key from https://newsapi.org ───────────────────────
+  const API_KEY = '1c2e2714133a4baeae8481a5973a6cf5';
+  // ──────────────────────────────────────────────────────────────────────────
+
+  const COUNTRIES = [
+    {code:'ae',name:'UAE'},{code:'ar',name:'Argentina'},{code:'at',name:'Austria'},
+    {code:'au',name:'Australia'},{code:'be',name:'Belgium'},{code:'bg',name:'Bulgaria'},
+    {code:'br',name:'Brazil'},{code:'ca',name:'Canada'},{code:'ch',name:'Switzerland'},
+    {code:'cn',name:'China'},{code:'co',name:'Colombia'},{code:'cu',name:'Cuba'},
+    {code:'cz',name:'Czech Republic'},{code:'de',name:'Germany'},{code:'eg',name:'Egypt'},
+    {code:'fr',name:'France'},{code:'gb',name:'UK'},{code:'gr',name:'Greece'},
+    {code:'hk',name:'Hong Kong'},{code:'hu',name:'Hungary'},{code:'id',name:'Indonesia'},
+    {code:'ie',name:'Ireland'},{code:'il',name:'Israel'},{code:'in',name:'India'},
+    {code:'it',name:'Italy'},{code:'jp',name:'Japan'},{code:'kr',name:'South Korea'},
+    {code:'lt',name:'Lithuania'},{code:'lv',name:'Latvia'},{code:'ma',name:'Morocco'},
+    {code:'mx',name:'Mexico'},{code:'my',name:'Malaysia'},{code:'ng',name:'Nigeria'},
+    {code:'nl',name:'Netherlands'},{code:'no',name:'Norway'},{code:'nz',name:'New Zealand'},
+    {code:'ph',name:'Philippines'},{code:'pl',name:'Poland'},{code:'pt',name:'Portugal'},
+    {code:'ro',name:'Romania'},{code:'rs',name:'Serbia'},{code:'ru',name:'Russia'},
+    {code:'sa',name:'Saudi Arabia'},{code:'se',name:'Sweden'},{code:'sg',name:'Singapore'},
+    {code:'si',name:'Slovenia'},{code:'sk',name:'Slovakia'},{code:'th',name:'Thailand'},
+    {code:'tr',name:'Turkey'},{code:'tw',name:'Taiwan'},{code:'ua',name:'Ukraine'},
+    {code:'us',name:'United States'},{code:'ve',name:'Venezuela'},{code:'za',name:'South Africa'},
+  ];
+
+  // ── State ──────────────────────────────────────────────────────────────────
+  let activeCategory  = '';
+  let selectedSources = new Set();
+  let allSources      = [];       // full list from /v2/sources
+  let sourcesLoaded   = false;
+
+  // ── Elements ───────────────────────────────────────────────────────────────
+  const form          = document.getElementById('search-form');
+  const input         = document.getElementById('search-input');
+  const statusEl      = document.getElementById('status');
+  const resultsEl     = document.getElementById('results');
+  const filterSummary = document.getElementById('filter-summary');
+  const sourcesToggle = document.getElementById('sources-toggle');
+  const sourcesPanel  = document.getElementById('sources-panel');
+  const sourcesList   = document.getElementById('sources-list');
+  const countrySelect = document.getElementById('country-select');
+  const clearBtn      = document.getElementById('clear-sources-btn');
+
+  // ── Init country dropdown ──────────────────────────────────────────────────
+  COUNTRIES.forEach(c => {
+    const opt = document.createElement('option');
+    opt.value = c.code;
+    opt.textContent = c.name;
+    countrySelect.appendChild(opt);
+  });
+
+  // ── Category pills ─────────────────────────────────────────────────────────
+  document.getElementById('category-bar').addEventListener('click', e => {
+    const pill = e.target.closest('.cat-pill');
+    if (!pill) return;
+    document.querySelectorAll('.cat-pill').forEach(p => p.classList.remove('active'));
+    pill.classList.add('active');
+    activeCategory = pill.dataset.cat;
+    updateFilterSummary();
+    if (input.value.trim()) doSearch();
+  });
+
+  // ── Sources toggle ─────────────────────────────────────────────────────────
+  sourcesToggle.addEventListener('click', async () => {
+    const isOpen = !sourcesPanel.hidden;
+    sourcesPanel.hidden = isOpen;
+    sourcesToggle.classList.toggle('open', !isOpen);
+    if (!isOpen && !sourcesLoaded) {
+      await loadSources();
+    }
+  });
+
+  countrySelect.addEventListener('change', () => renderSourceChips());
+
+  clearBtn.addEventListener('click', () => {
+    selectedSources.clear();
+    document.querySelectorAll('.source-chip').forEach(c => c.classList.remove('selected'));
+    updateFilterSummary();
+    if (input.value.trim()) doSearch();
+  });
+
+  // ── Load sources from API ──────────────────────────────────────────────────
+  async function loadSources() {
+    sourcesList.innerHTML = '<span id="sources-loading">Loading sources…</span>';
+    const target = `https://newsapi.org/v2/sources?apiKey=${API_KEY}`;
+    const url    = `https://corsproxy.io/?${encodeURIComponent(target)}`;
+    try {
+      const res  = await fetch(url);
+      const data = await res.json();
+      if (data.status === 'error') throw new Error(data.message);
+      allSources   = data.sources || [];
+      sourcesLoaded = true;
+      renderSourceChips();
+    } catch (err) {
+      sourcesList.innerHTML = `<span style="color:#f96b6b;font-size:.85rem">Failed to load sources: ${escHtml(err.message)}</span>`;
+    }
+  }
+
+  function renderSourceChips() {
+    const country  = countrySelect.value;
+    const filtered = country ? allSources.filter(s => s.country === country) : allSources;
+    if (filtered.length === 0) {
+      sourcesList.innerHTML = '<span style="color:#666;font-size:.85rem">No sources for this country.</span>';
+      return;
+    }
+    sourcesList.innerHTML = '';
+    filtered.forEach(src => {
+      const chip = document.createElement('button');
+      chip.type      = 'button';
+      chip.className = 'source-chip' + (selectedSources.has(src.id) ? ' selected' : '');
+      chip.textContent = src.name;
+      chip.title     = src.description || src.name;
+      chip.addEventListener('click', () => {
+        if (selectedSources.has(src.id)) {
+          selectedSources.delete(src.id);
+          chip.classList.remove('selected');
+        } else {
+          selectedSources.add(src.id);
+          chip.classList.add('selected');
+        }
+        updateFilterSummary();
+        if (input.value.trim()) doSearch();
+      });
+      sourcesList.appendChild(chip);
+    });
+  }
+
+  // ── Filter summary line ────────────────────────────────────────────────────
+  function updateFilterSummary() {
+    const parts = [];
+    if (activeCategory) parts.push(`Category: <strong>${cap(activeCategory)}</strong>`);
+    if (selectedSources.size) parts.push(`Sources: <strong>${selectedSources.size} selected</strong>`);
+    filterSummary.innerHTML = parts.length ? `Filtering by — ${parts.join(' · ')}` : '';
+  }
+
+  function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+
+  // ── Search ─────────────────────────────────────────────────────────────────
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const query = input.value.trim();
+    if (!query) return;
+    doSearch();
+  });
+
+  function doSearch() {
+    const query = input.value.trim();
+    if (!query) return;
+    fetchNews(query);
+  }
+
+  async function fetchNews(query) {
+    resultsEl.innerHTML = '';
+    setStatus('<span class="spinner"></span> Searching…');
+
+    if (!API_KEY || API_KEY === 'YOUR_API_KEY_HERE') {
+      setStatus(
+        '<span class="error-msg">⚠️ No API key set. Open <code>index.html</code>, find ' +
+        '<code>const API_KEY</code> near the top of the &lt;script&gt;, and replace ' +
+        '<code>YOUR_API_KEY_HERE</code> with your free key from ' +
+        '<a href="https://newsapi.org" target="_blank" rel="noopener" style="color:#4f9cf9">newsapi.org</a>.</span>'
+      );
+      return;
+    }
+
+    // Build API URL
+    // - sources selected → /v2/everything with sources= (cannot combine with category)
+    // - category selected → /v2/top-headlines with category=
+    // - otherwise → /v2/everything
+    let target;
+    if (selectedSources.size > 0) {
+      const ids = [...selectedSources].join(',');
+      target = `https://newsapi.org/v2/everything?q=${encodeURIComponent(query)}&sources=${encodeURIComponent(ids)}&sortBy=publishedAt&pageSize=30&apiKey=${API_KEY}`;
+    } else if (activeCategory) {
+      target = `https://newsapi.org/v2/top-headlines?q=${encodeURIComponent(query)}&category=${activeCategory}&pageSize=30&apiKey=${API_KEY}`;
+    } else {
+      target = `https://newsapi.org/v2/everything?q=${encodeURIComponent(query)}&sortBy=publishedAt&pageSize=30&apiKey=${API_KEY}`;
+    }
+
+    const url = `https://corsproxy.io/?${encodeURIComponent(target)}`;
+
+    try {
+      const res  = await fetch(url);
+      const data = await res.json();
+
+      if (!res.ok || data.status === 'error') {
+        const msg = data.message || `HTTP ${res.status}`;
+        if (res.status === 401 || msg.toLowerCase().includes('apikey')) {
+          setStatus('<span class="error-msg">⚠️ Invalid API key. Check your key at newsapi.org.</span>');
+        } else if (res.status === 429 || msg.toLowerCase().includes('rate')) {
+          setStatus('<span class="error-msg">⚠️ Rate limit reached. Wait a moment and try again.</span>');
+        } else {
+          setStatus(`<span class="error-msg">⚠️ API error: ${escHtml(msg)}</span>`);
+        }
+        return;
+      }
+
+      const articles = (data.articles || []).filter(a => a.title && a.title !== '[Removed]');
+
+      if (articles.length === 0) {
+        setStatus('<span class="info-msg">No results found. Try a different search term or adjust filters.</span>');
+        return;
+      }
+
+      setStatus(`<span class="info-msg">Showing ${articles.length} result${articles.length !== 1 ? 's' : ''} for "<strong style="color:#e0e0e0">${escHtml(query)}</strong>"</span>`);
+      renderCards(articles);
+
+    } catch (err) {
+      setStatus(`<span class="error-msg">⚠️ Network error: ${escHtml(err.message)}</span>`);
+    }
+  }
+
+  // ── Render ─────────────────────────────────────────────────────────────────
+  function renderCards(articles) {
+    const fragment = document.createDocumentFragment();
+    articles.forEach(a => fragment.appendChild(buildCard(a)));
+    resultsEl.appendChild(fragment);
+  }
+
+  function buildCard(a) {
+    const card = document.createElement('article');
+    card.className = 'card';
+    card.setAttribute('role', 'listitem');
+
+    if (a.urlToImage) {
+      const img = document.createElement('img');
+      img.className = 'card-img'; img.src = a.urlToImage; img.alt = ''; img.loading = 'lazy';
+      img.onerror = () => img.replaceWith(placeholder());
+      card.appendChild(img);
+    } else {
+      card.appendChild(placeholder());
+    }
+
+    const body  = document.createElement('div');
+    body.className = 'card-body';
+
+    const meta  = document.createElement('div');
+    meta.className = 'card-meta';
+
+    const badge = document.createElement('span');
+    badge.className   = 'source-badge';
+    badge.textContent = a.source?.name || 'Unknown';
+
+    const date = document.createElement('time');
+    date.className   = 'pub-date';
+    date.dateTime    = a.publishedAt || '';
+    date.textContent = formatDate(a.publishedAt);
+
+    meta.append(badge, date);
+
+    const titleEl = document.createElement('div');
+    titleEl.className = 'card-title';
+    const link = document.createElement('a');
+    link.href = a.url || '#'; link.target = '_blank'; link.rel = 'noopener noreferrer';
+    link.textContent = a.title || 'Untitled';
+    titleEl.appendChild(link);
+
+    const desc = document.createElement('p');
+    desc.className   = 'card-desc';
+    desc.textContent = a.description || '';
+
+    body.append(meta, titleEl, desc);
+    card.appendChild(body);
+    return card;
+  }
+
+  function placeholder() {
+    const div = document.createElement('div');
+    div.className = 'card-img-placeholder';
+    div.setAttribute('aria-hidden', 'true');
+    div.textContent = '📰';
+    return div;
+  }
+
+  function formatDate(iso) {
+    if (!iso) return '';
+    try {
+      return new Date(iso).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+    } catch { return ''; }
+  }
+
+  function setStatus(html) { statusEl.innerHTML = html; }
+
+  function escHtml(str) {
+    return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+</script>
+</body>
+</html>
